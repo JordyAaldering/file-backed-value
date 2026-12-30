@@ -45,6 +45,7 @@ dependencies = [
  "directories",
  "sanitize-filename",
  "serde",
+ "thiserror",
  "toml",
 ]
 

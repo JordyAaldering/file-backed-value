@@ -1,6 +1,5 @@
 use std::{
-    error::Error,
-    fmt, fs,
+    fs,
     io::{self, Write},
     path::{Path, PathBuf},
     sync::atomic::{AtomicU64, Ordering},
@@ -15,52 +14,17 @@ pub struct FileBackedValue {
     dirty_time: Option<Duration>,
 }
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum FileBackedValueError {
-    FileError(io::Error),
-    TomlReadError(toml::de::Error),
-    TomlWriteError(toml::ser::Error),
+    #[error("file operation failed: {0}")]
+    FileError(#[from] io::Error),
+    #[error("failed to read TOML value: {0}")]
+    TomlReadError(#[from] toml::de::Error),
+    #[error("failed to write TOML value: {0}")]
+    TomlWriteError(#[from] toml::ser::Error),
 }
 
 pub type FileBackedValueResult<T> = Result<T, FileBackedValueError>;
-
-impl fmt::Display for FileBackedValueError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::FileError(error) => write!(f, "file operation failed: {error}"),
-            Self::TomlReadError(error) => write!(f, "failed to read TOML value: {error}"),
-            Self::TomlWriteError(error) => write!(f, "failed to write TOML value: {error}"),
-        }
-    }
-}
-
-impl Error for FileBackedValueError {
-    fn source(&self) -> Option<&(dyn Error + 'static)> {
-        match self {
-            Self::FileError(error) => Some(error),
-            Self::TomlReadError(error) => Some(error),
-            Self::TomlWriteError(error) => Some(error),
-        }
-    }
-}
-
-impl From<io::Error> for FileBackedValueError {
-    fn from(error: io::Error) -> Self {
-        Self::FileError(error)
-    }
-}
-
-impl From<toml::de::Error> for FileBackedValueError {
-    fn from(error: toml::de::Error) -> Self {
-        Self::TomlReadError(error)
-    }
-}
-
-impl From<toml::ser::Error> for FileBackedValueError {
-    fn from(error: toml::ser::Error) -> Self {
-        Self::TomlWriteError(error)
-    }
-}
 
 impl FileBackedValue {
     /// Create a file-backed value in the user's data directory.
