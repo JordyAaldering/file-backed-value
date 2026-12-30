@@ -1,6 +1,6 @@
 [package]
 name = "file-backed-value"
-version = "0.1.4"
+version = "0.2.0"
 edition = "2024"
 description = "Simple lazily generated persistent values backed by a file, with the option to require a recomputation after a certain amount of time."
 repository = "https://github.com/JordyAaldering/file-backed-value"
@@ -8,7 +8,7 @@ license = "GPL-3.0"
 readme = "README.md"
 
 [dependencies]
-directories = "6.0.0"
-sanitize-filename = "0.6.0"
-serde = "1.0.228"
-serde_json = "1.0.150"
+directories = "6.0"
+sanitize-filename = "0.6"
+serde = "1.0"
+serde_json = "1.0"
