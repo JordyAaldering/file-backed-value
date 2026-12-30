@@ -1,6 +1,11 @@
-use std::{fs, io::{self, BufReader, BufWriter}, path::{Path, PathBuf}, time::{Duration, SystemTime}};
+use std::{
+    fs,
+    io::{self, BufReader, BufWriter},
+    path::{Path, PathBuf},
+    time::{Duration, SystemTime},
+};
 
-use serde::{de::DeserializeOwned, Serialize};
+use serde::{Serialize, de::DeserializeOwned};
 
 #[derive(Clone, Debug)]
 pub struct FileBackedValue {
@@ -16,8 +21,7 @@ pub enum FileBackedValueError {
 
 pub type FileBackedValueResult<T> = Result<T, FileBackedValueError>;
 
-impl FileBackedValue
-{
+impl FileBackedValue {
     /// Create a file-backed value in the user's data directory.
     ///
     /// ### Example
@@ -25,7 +29,11 @@ impl FileBackedValue
     /// - MacOS: `/Users/Alice/Library/Application Support`
     /// - Windows: `C:\Users\Alice\AppData\Roaming`
     pub fn new(filename: &str) -> Self {
-        let parent = PathBuf::from(directories::BaseDirs::new().expect("No valid home directory found").data_dir());
+        let parent = PathBuf::from(
+            directories::BaseDirs::new()
+                .expect("No valid home directory found")
+                .data_dir(),
+        );
         let filename = sanitize_filename::sanitize(filename);
         Self {
             path: parent.join(filename),
@@ -61,7 +69,7 @@ impl FileBackedValue
     /// Get the current value, which might be None if the backing file does not yet exist.
     pub fn get<T>(&mut self) -> FileBackedValueResult<Option<T>>
     where
-        T: DeserializeOwned
+        T: DeserializeOwned,
     {
         if self.file_is_dirty() {
             Ok(None)
@@ -73,7 +81,7 @@ impl FileBackedValue
     /// Get the current value, or insert `default` if the backing file does not exist or is dirty.
     pub fn get_or_insert<T>(&mut self, default: T) -> FileBackedValueResult<T>
     where
-        T: DeserializeOwned + Serialize
+        T: DeserializeOwned + Serialize,
     {
         if self.file_is_dirty() {
             self.insert(&default);
@@ -107,7 +115,7 @@ impl FileBackedValue
     /// Inserts `value` into the option and writes it to the backing file.
     pub fn insert<T>(&mut self, value: &T)
     where
-        T: Serialize
+        T: Serialize,
     {
         write_file(&self.path, value).unwrap();
     }
@@ -115,15 +123,15 @@ impl FileBackedValue
     /// Check whether the backing file was last modified longer than `dirty_time` ago.
     /// If the file does not exist or the modification time could otherwise not be retrieved, true is returned.
     fn file_is_dirty(&self) -> bool {
-        self.dirty_time.is_some_and(|dirty_time|
-            file_needs_recomputation(&self.path(), dirty_time))
+        self.dirty_time
+            .is_some_and(|dirty_time| file_needs_recomputation(&self.path(), dirty_time))
     }
 }
 
 /// Read a value of type `T` from the backing file as a JSON string.
 fn read_file<T>(path: &PathBuf) -> FileBackedValueResult<Option<T>>
 where
-    T: DeserializeOwned
+    T: DeserializeOwned,
 {
     match fs::OpenOptions::new().read(true).open(path) {
         Ok(f) => {
@@ -131,16 +139,16 @@ where
             serde_json::from_reader(rdr)
                 .map_err(Into::into)
                 .map(|json| Some(json))
-        },
+        }
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(FileBackedValueError::FileError(e))
+        Err(e) => Err(FileBackedValueError::FileError(e)),
     }
 }
 
 /// Write `value` to the backing file as a JSON string.
 fn write_file<T>(path: &PathBuf, value: &T) -> FileBackedValueResult<()>
 where
-    T: Serialize
+    T: Serialize,
 {
     // Create parent directories if necessary.
     if let Some(dir) = path.parent() {
@@ -161,8 +169,7 @@ where
 /// Check whether the file at `path` was last modified longer than `dirty_time` ago.
 /// If the file does not exist or the modification time could otherwise not be retrieved, true is returned.
 fn file_needs_recomputation(path: &PathBuf, dirty_time: Duration) -> bool {
-    time_since_modified(path).is_none_or(|last_modified|
-        last_modified >= dirty_time)
+    time_since_modified(path).is_none_or(|last_modified| last_modified >= dirty_time)
 }
 
 /// Get the duration since the file at `path` was last modified.
