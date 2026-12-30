@@ -10,5 +10,5 @@ readme = "README.md"
 [dependencies]
 directories = "6.0"
 sanitize-filename = "0.6"
-serde = "1.0"
-serde_json = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+toml = "1.2"
